@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+<meta name="theme-color" content="#1a3a2a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CoTecha CUE">
+<title>CoTecha — Cuaderno de Campo</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--gd:#1a3a2a;--gm:#2d6a4f;--g:#40916c;--gl:#74c69d;--gp:#d8f3dc;--ta:#00b4d8;--gold:#f4a261;--ow:#f8fdf9;--td:#1b2d24;--tm:#5a7a68;--red:#ef4444;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;background:var(--ow);color:var(--td);min-height:100vh;}
+#login-page{min-height:100vh;display:none;align-items:center;justify-content:center;background:linear-gradient(160deg,var(--gd),#061a2e);position:relative;}
+#login-page::before{content:'';position:absolute;inset:0;background-image:radial-gradient(circle at 1px 1px,rgba(116,198,157,.15) 1px,transparent 0);background-size:40px 40px;}
+.login-card{background:#fff;border-radius:24px;padding:3rem 2.5rem;width:100%;max-width:400px;box-shadow:0 30px 80px rgba(0,0,0,.4);position:relative;z-index:1;}
+.login-logo{text-align:center;margin-bottom:2rem;}
+.login-logo .icon{width:56px;height:56px;background:linear-gradient(135deg,var(--gl),var(--ta));border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;font-size:24px;}
+.login-logo h1{font-size:1.8rem;font-weight:900;color:var(--td);}
+.login-logo h1 span{color:var(--g);}
+.login-logo p{font-size:0.82rem;color:var(--tm);margin-top:0.2rem;}
+.fg{margin-bottom:1.2rem;}
+.fg label{display:block;font-size:0.82rem;font-weight:600;color:var(--tm);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:0.4rem;}
+.fg input,.fg select,.fg textarea{width:100%;padding:0.75rem 1rem;border:1.5px solid #dde8e0;border-radius:10px;font-family:'Inter',sans-serif;font-size:0.9rem;background:white;color:var(--td);outline:none;transition:border-color 0.2s;appearance:none;}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--g);box-shadow:0 0 0 3px rgba(64,145,108,0.1);}
+.fg select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234a6642' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 1rem center;padding-right:2.5rem;}
+.fg textarea{resize:vertical;min-height:70px;}
+.btn-p{width:100%;padding:0.85rem;background:linear-gradient(135deg,var(--g),var(--ta));color:white;border:none;border-radius:50px;font-family:'Inter',sans-serif;font-size:0.97rem;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(64,145,108,0.3);}
+.btn-p:disabled{opacity:0.6;cursor:not-allowed;}
+.err{background:#fdf0ef;border:1px solid #f0c0bb;color:#8b2d25;padding:0.65rem 0.9rem;border-radius:10px;font-size:0.88rem;margin-bottom:1rem;display:none;}
+.err.show{display:block;}
+#app{display:none;flex-direction:column;min-height:100vh;}
+.topbar{background:rgba(26,58,42,0.97);backdrop-filter:blur(10px);color:white;padding:0.6rem 1rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;position:sticky;top:0;z-index:100;border-bottom:1px solid rgba(116,198,157,0.2);}
+.tb-brand{display:flex;align-items:center;gap:0.5rem;font-size:1.05rem;font-weight:900;}
+.tb-icon{width:28px;height:28px;background:linear-gradient(135deg,var(--gl),var(--ta));border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;}
+.tb-brand span{color:var(--gl);}
+.tb-sub{font-size:0.7rem;color:rgba(255,255,255,0.5);margin-left:0.3rem;padding-left:0.3rem;border-left:1px solid rgba(255,255,255,0.2);}
+.tb-right{display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;}
+.btn-sm{background:rgba(255,255,255,0.08);border:1px solid rgba(116,198,157,0.3);color:rgba(255,255,255,0.8);padding:0.25rem 0.65rem;border-radius:20px;font-size:0.75rem;cursor:pointer;font-family:'Inter',sans-serif;text-decoration:none;}
+.inner{display:none;}.inner.active{display:block;}
+.ph{background:white;border-bottom:1px solid #e2f0e8;padding:1rem 1.5rem;display:flex;align-items:center;gap:1rem;}
+.ph h2{font-size:1.2rem;font-weight:800;color:var(--td);flex:1;}
+.btn-back{background:none;border:1.5px solid #dde8e0;border-radius:20px;padding:0.4rem 0.9rem;font-size:0.82rem;color:var(--tm);cursor:pointer;font-family:'Inter',sans-serif;font-weight:600;}
+.content{max-width:900px;margin:0 auto;padding:1.5rem;}
+/* TIPO PILLS */
+.tipo-pills{display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:1.5rem;}
+.tipo-pill{padding:0.4rem 1rem;border-radius:50px;font-size:0.8rem;font-weight:700;cursor:pointer;border:1.5px solid transparent;transition:all 0.15s;}
+.tipo-pill.all{background:#f1f5f9;color:#64748b;border-color:#e2e8f0;}
+.tipo-pill.all.act{background:#1e293b;color:white;}
+.tipo-pill.fit{background:#fee2e2;color:#991b1b;border-color:#fca5a5;}
+.tipo-pill.fit.act{background:#ef4444;color:white;}
+.tipo-pill.fer{background:#fef9c3;color:#854d0e;border-color:#fde047;}
+.tipo-pill.fer.act{background:#eab308;color:white;}
+.tipo-pill.rie{background:#dbeafe;color:#1d4ed8;border-color:#93c5fd;}
+.tipo-pill.rie.act{background:#3b82f6;color:white;}
+.tipo-pill.lab{background:#f3e8ff;color:#7c3aed;border-color:#c4b5fd;}
+.tipo-pill.lab.act{background:#8b5cf6;color:white;}
+.tipo-pill.cos{background:#dcfce7;color:#166534;border-color:#86efac;}
+.tipo-pill.cos.act{background:#22c55e;color:white;}
+.tipo-pill.sie{background:#fff7ed;color:#9a3412;border-color:#fdba74;}
+.tipo-pill.sie.act{background:#f97316;color:white;}
+.tipo-pill.otr{background:#f1f5f9;color:#475569;border-color:#cbd5e1;}
+.tipo-pill.otr.act{background:#64748b;color:white;}
+/* FILTERS */
+.filters{background:white;border-radius:20px;border:1.5px solid #e2f0e8;padding:1rem 1.25rem;margin-bottom:1.25rem;display:flex;align-items:center;flex-wrap:wrap;gap:0.75rem;}
+.filters label{font-size:0.72rem;font-weight:700;color:var(--tm);text-transform:uppercase;letter-spacing:0.05em;}
+.filters input[type=date],.filters select{padding:0.45rem 0.75rem;border:1.5px solid #dde8e0;border-radius:20px;font-family:'Inter',sans-serif;font-size:0.84rem;background:var(--ow);color:var(--td);outline:none;appearance:none;}
+.btn-ref{padding:0.45rem 1rem;background:linear-gradient(135deg,var(--g),var(--ta));color:white;border:none;border-radius:20px;font-family:'Inter',sans-serif;font-size:0.82rem;font-weight:700;cursor:pointer;}
+.btn-exp{padding:0.45rem 1rem;background:white;border:1.5px solid var(--gl);color:var(--gm);border-radius:20px;font-family:'Inter',sans-serif;font-size:0.82rem;font-weight:700;cursor:pointer;}
+/* REGISTRO CARD */
+.reg-card{background:white;border:1.5px solid #e2f0e8;border-radius:16px;padding:1rem 1.25rem;margin-bottom:0.75rem;position:relative;overflow:hidden;cursor:pointer;transition:box-shadow 0.2s;}
+.reg-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;}
+.reg-card.fitosanitario::before{background:#ef4444;}
+.reg-card.fertilizacion::before{background:#eab308;}
+.reg-card.riego::before{background:#3b82f6;}
+.reg-card.laboreo::before{background:#8b5cf6;}
+.reg-card.cosecha::before{background:#22c55e;}
+.reg-card.siembra::before{background:#f97316;}
+.reg-card.otro::before{background:#64748b;}
+.reg-card:hover{box-shadow:0 4px 20px rgba(64,145,108,0.1);}
+.reg-top{display:flex;align-items:flex-start;gap:0.75rem;}
+.reg-tipo{font-size:0.7rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;padding:0.2rem 0.6rem;border-radius:20px;}
+.reg-fecha{font-size:0.78rem;color:var(--tm);margin-left:auto;white-space:nowrap;}
+.reg-title{font-size:0.95rem;font-weight:700;color:var(--td);margin:0.4rem 0 0.2rem;}
+.reg-meta{font-size:0.8rem;color:var(--tm);display:flex;flex-wrap:wrap;gap:0.5rem;}
+/* MODAL */
+.modal-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;align-items:flex-start;justify-content:center;padding:1rem;overflow-y:auto;}
+.modal-box{background:#fff;border-radius:20px;padding:1.75rem;width:100%;max-width:600px;box-shadow:0 24px 64px rgba(0,0,0,0.3);margin:auto;}
+.mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;}
+.mh h3{font-size:1.1rem;font-weight:800;}
+.mc{background:none;border:none;font-size:1.5rem;cursor:pointer;color:var(--tm);}
+.fr2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+.fr3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;}
+.badge{display:inline-block;padding:0.18rem 0.55rem;border-radius:20px;font-size:0.7rem;font-weight:700;}
+.loading{text-align:center;padding:2.5rem;color:var(--tm);}
+.ok-banner{background:var(--gp);border:1px solid var(--gl);color:var(--gm);padding:0.9rem 1.1rem;border-radius:50px;font-size:0.88rem;margin-bottom:1.25rem;display:none;align-items:center;gap:0.5rem;font-weight:700;}
+.ok-banner.show{display:flex;}
+.legal-note{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:0.85rem 1rem;font-size:0.8rem;color:#92400e;margin-bottom:1.25rem;line-height:1.5;}
+@media(max-width:500px){.fr2,.fr3{grid-template-columns:1fr;}}
+footer{margin-top:auto;padding:1rem;text-align:center;font-size:0.72rem;color:var(--tm);border-top:1px solid #e2f0e8;background:white;}
+</style>
+</head>
+<body>
+
+<div id="login-page">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="icon">📋</div>
+      <h1>Co<span>Techa</span></h1>
+      <p>Cuaderno de Campo Digital</p>
+    </div>
+    <div class="err" id="lerr"></div>
+    <div class="fg"><label>Email</label><input type="email" id="lem" placeholder="tu@email.com" autocomplete="email"/></div>
+    <div class="fg"><label>Contraseña</label><input type="password" id="lpass" placeholder="••••••••" autocomplete="current-password"/></div>
+    <button class="btn-p" id="lbtn">Entrar</button>
+    <div style="text-align:center;margin-top:1.5rem;font-size:0.72rem;color:var(--tm);">© 2026 CoTecha</div>
+  </div>
+</div>
+
+<div id="app">
+  <div class="topbar">
+    <div class="tb-brand">
+      <div class="tb-icon">📋</div>
+      <span>Co<span>Techa</span> CUE</span>
+      <span class="tb-sub" id="tb-finca"></span>
+    </div>
+    <div class="tb-right">
+      <span style="font-size:0.72rem;color:rgba(255,255,255,0.6);" id="tb-user"></span>
+      <a href="https://cotecha.github.io/app" class="btn-sm">⬅ Inicio</a>
+      <button class="btn-sm" id="btn-logout">Salir</button>
+    </div>
+  </div>
+
+  <!-- LISTA -->
+  <div id="lista-page" class="inner active">
+    <div class="ph">
+      <h2>📋 Cuaderno de Campo</h2>
+      <button onclick="abrirModal()" style="padding:0.45rem 1rem;background:linear-gradient(135deg,var(--g),var(--ta));color:white;border:none;border-radius:20px;font-family:'Inter',sans-serif;font-size:0.82rem;font-weight:700;cursor:pointer;">+ Nuevo registro</button>
+    </div>
+    <div class="content">
+      <div class="legal-note">
+        ⚖️ <strong>RD 1054/2022</strong> — Registro obligatorio de tratamientos fitosanitarios desde el 1 de enero de 2026. Obligatorio completo para todas las explotaciones desde el 1 de enero de 2028. Este cuaderno cumple con los contenidos mínimos establecidos en la <strong>Orden APA/204/2023</strong>.
+      </div>
+
+      <!-- Filtros tipo -->
+      <div class="tipo-pills">
+        <span class="tipo-pill all act" onclick="setTipo('',this)">Todos</span>
+        <span class="tipo-pill fit" onclick="setTipo('fitosanitario',this)">🧪 Fitosanitario</span>
+        <span class="tipo-pill fer" onclick="setTipo('fertilizacion',this)">🌿 Fertilización</span>
+        <span class="tipo-pill rie" onclick="setTipo('riego',this)">💧 Riego</span>
+        <span class="tipo-pill lab" onclick="setTipo('laboreo',this)">🚜 Laboreo</span>
+        <span class="tipo-pill cos" onclick="setTipo('cosecha',this)">🌾 Cosecha</span>
+        <span class="tipo-pill sie" onclick="setTipo('siembra',this)">🌱 Siembra</span>
+        <span class="tipo-pill otr" onclick="setTipo('otro',this)">📌 Otro</span>
+      </div>
+
+      <!-- Filtros fecha/cultivo -->
+      <div class="filters">
+        <label>Desde</label><input type="date" id="f-desde"/>
+        <label>Hasta</label><input type="date" id="f-hasta"/>
+        <label>Cultivo</label><select id="f-cult"><option value="">Todos</option></select>
+        <button class="btn-ref" onclick="cargarRegistros()">↻ Buscar</button>
+        <button class="btn-exp" onclick="exportarCSV()">⬇ CSV</button>
+        <button class="btn-exp" onclick="exportarPDF()">⬇ PDF</button>
+      </div>
+
+      <div id="lista-reg"><div class="loading">Cargando registros…</div></div>
+    </div>
+  </div>
+
+  <!-- MODAL NUEVO/EDITAR -->
+  <div class="modal-ov" id="modal" onclick="if(event.target===this)cerrarModal()">
+    <div class="modal-box">
+      <div class="mh">
+        <h3 id="m-titulo">Nuevo registro</h3>
+        <button class="mc" onclick="cerrarModal()">×</button>
+      </div>
+      <input type="hidden" id="m-id"/>
+      <div class="ok-banner" id="m-ok">✅ Registro guardado</div>
+      <div class="err" id="m-err" style="display:none;"></div>
+
+      <div class="fr2">
+        <div class="fg"><label>Fecha *</label><input type="date" id="m-fecha"/></div>
+        <div class="fg"><label>Tipo *</label>
+          <select id="m-tipo" onchange="mostrarCampos()">
+            <option value="fitosanitario">🧪 Fitosanitario</option>
+            <option value="fertilizacion">🌿 Fertilización</option>
+            <option value="riego">💧 Riego</option>
+            <option value="laboreo">🚜 Laboreo</option>
+            <option value="cosecha">🌾 Cosecha</option>
+            <option value="siembra">🌱 Siembra</option>
+            <option value="otro">📌 Otro</option>
+          </select>
+        </div>
+      </div>
+      <div class="fr2">
+        <div class="fg"><label>Cultivo</label><select id="m-cult"><option value="">Sin cultivo</option></select></div>
+        <div class="fg"><label>Ubicación/Parcela</label><select id="m-ubic"><option value="">Sin ubicación</option></select></div>
+      </div>
+
+      <!-- Campos fitosanitario/fertilizacion -->
+      <div id="campos-producto">
+        <div class="fg"><label>Producto *</label><input type="text" id="m-producto" placeholder="Nombre del producto"/></div>
+        <div class="fr3">
+          <div class="fg"><label>Dosis</label><input type="number" id="m-dosis" placeholder="0.00" step="0.001"/></div>
+          <div class="fg"><label>Unidad</label>
+            <select id="m-udosis">
+              <option>L/ha</option><option>kg/ha</option><option>mL/ha</option><option>g/ha</option>
+              <option>L/100L</option><option>kg/m³</option><option>mL/m³</option>
+            </select>
+          </div>
+          <div class="fg"><label>Superficie (ha)</label><input type="number" id="m-superficie" placeholder="0.00" step="0.01"/></div>
+        </div>
+        <div id="campos-fito">
+          <div class="fr2">
+            <div class="fg"><label>Nº Registro producto</label><input type="text" id="m-nreg" placeholder="ES-XXXX-XXXX"/></div>
+            <div class="fg"><label>Plazo seguridad (días)</label><input type="number" id="m-plazo" placeholder="0" min="0"/></div>
+          </div>
+          <div class="fr2">
+            <div class="fg"><label>Motivo del tratamiento</label><input type="text" id="m-motivo" placeholder="Plaga, enfermedad, preventivo…"/></div>
+            <div class="fg"><label>Método de aplicación</label>
+              <select id="m-metodo">
+                <option value="">Seleccionar…</option>
+                <option>Pulverización terrestre</option><option>Pulverización aérea</option>
+                <option>Fertirrigación</option><option>Granulado suelo</option><option>Otro</option>
+              </select>
+            </div>
+          </div>
+          <div class="fr2">
+            <div class="fg"><label>Técnico/Aplicador</label><input type="text" id="m-tecnico" placeholder="Nombre y carné"/></div>
+            <div class="fg"><label>Condiciones meteorológicas</label><input type="text" id="m-meteo" placeholder="Temp., viento, humedad…"/></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fg"><label>Observaciones</label><textarea id="m-obs" placeholder="Notas adicionales…"></textarea></div>
+
+      <div style="display:flex;gap:0.75rem;margin-top:0.5rem;">
+        <button onclick="cerrarModal()" style="flex:1;padding:0.75rem;background:var(--ow);border:1.5px solid #dde8e0;border-radius:10px;font-family:'Inter',sans-serif;font-size:0.9rem;color:var(--tm);cursor:pointer;">Cancelar</button>
+        <button onclick="guardarRegistro()" style="flex:2;padding:0.75rem;background:linear-gradient(135deg,var(--g),var(--ta));border:none;border-radius:50px;font-family:'Inter',sans-serif;font-size:0.9rem;font-weight:700;color:white;cursor:pointer;" id="m-btn">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>© 2026 CoTecha · Cuaderno de Campo Digital · RD 1054/2022 · Orden APA/204/2023</footer>
+</div>
+
+<script>
+const SB_URL='https://gkhujhooviccodadnngx.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdraHVqaG9vdmljY29kYWRubmd4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQwMjQ1MTgsImV4cCI6MjA4OTYwMDUxOH0.n5o_sVkO24zW9NLHaYLk_i8tsOJZMiYDg1qEU9LhnfU';
+let sb,fincaId,user,cultivos=[],ubicaciones=[],filtroTipo='',registros=[];
+
+function initSB(){if(!sb)sb=window.supabase.createClient(SB_URL,SB_KEY);}
+
+async function doLogin(){
+  const e=document.getElementById('lem').value.trim(),p=document.getElementById('lpass').value,btn=document.getElementById('lbtn');
+  btn.disabled=true;btn.textContent='Entrando…';
+  const{data,error}=await sb.auth.signInWithPassword({email:e,password:p});
+  btn.disabled=false;btn.textContent='Entrar';
+  if(error){document.getElementById('lerr').textContent=error.message;document.getElementById('lerr').classList.add('show');return;}
+  await showApp(data.user);
+}
+
+async function showApp(u){
+  user=u;
+  document.getElementById('tb-user').textContent=u.email;
+  document.getElementById('login-page').style.display='none';
+  document.getElementById('app').style.cssText='display:flex;flex-direction:column;min-height:100vh;';
+  const{data:fu}=await sb.from('finca_usuarios').select('finca_id,fincas(nombre)').limit(1);
+  if(!fu?.length)return;
+  fincaId=fu[0].finca_id;
+  document.getElementById('tb-finca').textContent=fu[0].fincas.nombre;
+  const[rc,ru]=await Promise.all([
+    sb.from('cultivos').select('*').eq('finca_id',fincaId).eq('activo',true).order('orden'),
+    sb.from('ubicaciones').select('*').eq('finca_id',fincaId).eq('activo',true).order('codigo')
+  ]);
+  cultivos=rc.data||[];ubicaciones=ru.data||[];
+  poblarSelects();
+  const hoy=new Date().toISOString().split('T')[0];
+  const hace90=new Date(Date.now()-90*24*60*60*1000).toISOString().split('T')[0];
+  document.getElementById('f-desde').value=hace90;
+  document.getElementById('f-hasta').value=hoy;
+  document.getElementById('m-fecha').value=hoy;
+  await cargarRegistros();
+}
+
+function poblarSelects(){
+  const cOpts='<option value="">Sin cultivo</option>'+cultivos.map(c=>`<option value="${c.nombre}">${c.nombre}</option>`).join('');
+  const uOpts='<option value="">Sin ubicación</option>'+ubicaciones.map(u=>`<option value="${u.codigo}">${u.codigo}${u.descripcion?' — '+u.descripcion:''}</option>`).join('');
+  document.getElementById('m-cult').innerHTML=cOpts;
+  document.getElementById('m-ubic').innerHTML=uOpts;
+  document.getElementById('f-cult').innerHTML='<option value="">Todos</option>'+cultivos.map(c=>`<option value="${c.nombre}">${c.nombre}</option>`).join('');
+}
+
+function mostrarCampos(){
+  const tipo=document.getElementById('m-tipo').value;
+  const showProd=['fitosanitario','fertilizacion','riego','siembra'].includes(tipo);
+  const showFito=tipo==='fitosanitario';
+  document.getElementById('campos-producto').style.display=showProd?'block':'none';
+  document.getElementById('campos-fito').style.display=showFito?'block':'none';
+}
+
+function setTipo(tipo,el){
+  filtroTipo=tipo;
+  document.querySelectorAll('.tipo-pill').forEach(p=>p.classList.remove('act'));
+  el.classList.add('act');
+  cargarRegistros();
+}
+
+async function cargarRegistros(){
+  const desde=document.getElementById('f-desde').value;
+  const hasta=document.getElementById('f-hasta').value;
+  const cult=document.getElementById('f-cult').value;
+  let q=sb.from('cue_registros').select('*').eq('finca_id',fincaId).order('fecha',{ascending:false});
+  if(desde)q=q.gte('fecha',desde);
+  if(hasta)q=q.lte('fecha',hasta);
+  if(cult)q=q.eq('cultivo',cult);
+  if(filtroTipo)q=q.eq('tipo',filtroTipo);
+  const{data}=await q.limit(500);
+  registros=data||[];
+  renderLista();
+}
+
+const TIPO_META={
+  fitosanitario:{label:'Fitosanitario',cls:'fit',icon:'🧪',bg:'#fee2e2',color:'#991b1b'},
+  fertilizacion:{label:'Fertilización',cls:'fer',icon:'🌿',bg:'#fef9c3',color:'#854d0e'},
+  riego:{label:'Riego',cls:'rie',icon:'💧',bg:'#dbeafe',color:'#1d4ed8'},
+  laboreo:{label:'Laboreo',cls:'lab',icon:'🚜',bg:'#f3e8ff',color:'#7c3aed'},
+  cosecha:{label:'Cosecha',cls:'cos',icon:'🌾',bg:'#dcfce7',color:'#166534'},
+  siembra:{label:'Siembra',cls:'sie',icon:'🌱',bg:'#fff7ed',color:'#9a3412'},
+  otro:{label:'Otro',cls:'otr',icon:'📌',bg:'#f1f5f9',color:'#475569'},
+};
+
+function renderLista(){
+  const cont=document.getElementById('lista-reg');
+  if(!registros.length){cont.innerHTML='<div style="text-align:center;padding:3rem;color:var(--tm);">Sin registros en este período</div>';return;}
+  cont.innerHTML=registros.map(r=>{
+    const m=TIPO_META[r.tipo]||TIPO_META.otro;
+    return`<div class="reg-card ${r.tipo}" onclick="editarRegistro(${JSON.stringify(r).replace(/"/g,'&quot;')})">
+      <div class="reg-top">
+        <span class="reg-tipo" style="background:${m.bg};color:${m.color};">${m.icon} ${m.label}</span>
+        <span class="reg-fecha">${new Date(r.fecha).toLocaleDateString('es-ES')}</span>
+      </div>
+      <div class="reg-title">${r.producto||r.tipo.charAt(0).toUpperCase()+r.tipo.slice(1)}${r.motivo_tratamiento?' — '+r.motivo_tratamiento:''}</div>
+      <div class="reg-meta">
+        ${r.cultivo?`<span>🌱 ${r.cultivo}</span>`:''}
+        ${r.ubicacion?`<span>📍 ${r.ubicacion}</span>`:''}
+        ${r.dosis?`<span>📊 ${r.dosis} ${r.unidad_dosis||''}</span>`:''}
+        ${r.superficie?`<span>🗺️ ${r.superficie} ha</span>`:''}
+        ${r.tecnico_aplicador?`<span>👤 ${r.tecnico_aplicador}</span>`:''}
+        ${r.plazo_seguridad!=null?`<span>⏱️ PS: ${r.plazo_seguridad} días</span>`:''}
+      </div>
+      ${r.observaciones?`<div style="font-size:0.78rem;color:var(--tm);margin-top:0.4rem;">${r.observaciones}</div>`:''}
+      <div style="display:flex;gap:0.35rem;margin-top:0.5rem;justify-content:flex-end;">
+        <button onclick="event.stopPropagation();eliminarRegistro('${r.id}')" style="background:none;border:1.5px solid #f0c0bb;border-radius:6px;padding:0.25rem 0.6rem;font-size:0.75rem;color:#8b2d25;cursor:pointer;">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function abrirModal(r=null){
+  document.getElementById('m-titulo').textContent=r?'Editar registro':'Nuevo registro';
+  document.getElementById('m-id').value=r?r.id:'';
+  document.getElementById('m-fecha').value=r?r.fecha:new Date().toISOString().split('T')[0];
+  document.getElementById('m-tipo').value=r?r.tipo:'fitosanitario';
+  document.getElementById('m-producto').value=r?r.producto||'':'';
+  document.getElementById('m-dosis').value=r?r.dosis||'':'';
+  document.getElementById('m-udosis').value=r?r.unidad_dosis||'L/ha':'L/ha';
+  document.getElementById('m-superficie').value=r?r.superficie||'':'';
+  document.getElementById('m-nreg').value=r?r.num_registro_producto||'':'';
+  document.getElementById('m-plazo').value=r?r.plazo_seguridad||'':'';
+  document.getElementById('m-motivo').value=r?r.motivo_tratamiento||'':'';
+  document.getElementById('m-metodo').value=r?r.metodo_aplicacion||'':'';
+  document.getElementById('m-tecnico').value=r?r.tecnico_aplicador||'':'';
+  document.getElementById('m-meteo').value=r?r.condiciones_meteo||'':'';
+  document.getElementById('m-obs').value=r?r.observaciones||'':'';
+  document.getElementById('m-err').style.display='none';
+  document.getElementById('m-ok').classList.remove('show');
+  setTimeout(()=>{
+    document.getElementById('m-cult').value=r?r.cultivo||'':'';
+    document.getElementById('m-ubic').value=r?r.ubicacion||'':'';
+  },50);
+  mostrarCampos();
+  document.getElementById('modal').style.display='flex';
+}
+function cerrarModal(){document.getElementById('modal').style.display='none';}
+function editarRegistro(r){abrirModal(r);}
+
+async function guardarRegistro(){
+  const id=document.getElementById('m-id').value;
+  const fecha=document.getElementById('m-fecha').value;
+  const tipo=document.getElementById('m-tipo').value;
+  const errDiv=document.getElementById('m-err');
+  if(!fecha||!tipo){errDiv.textContent='Fecha y tipo son obligatorios.';errDiv.style.display='block';return;}
+  const btn=document.getElementById('m-btn');btn.disabled=true;btn.textContent='Guardando…';
+  const payload={
+    fecha,tipo,
+    cultivo:document.getElementById('m-cult').value||null,
+    ubicacion:document.getElementById('m-ubic').value||null,
+    producto:document.getElementById('m-producto').value.trim()||null,
+    dosis:parseFloat(document.getElementById('m-dosis').value)||null,
+    unidad_dosis:document.getElementById('m-udosis').value||null,
+    superficie:parseFloat(document.getElementById('m-superficie').value)||null,
+    num_registro_producto:document.getElementById('m-nreg').value.trim()||null,
+    plazo_seguridad:parseInt(document.getElementById('m-plazo').value)||null,
+    motivo_tratamiento:document.getElementById('m-motivo').value.trim()||null,
+    metodo_aplicacion:document.getElementById('m-metodo').value||null,
+    tecnico_aplicador:document.getElementById('m-tecnico').value.trim()||null,
+    condiciones_meteo:document.getElementById('m-meteo').value.trim()||null,
+    observaciones:document.getElementById('m-obs').value.trim()||null,
+    finca_id:fincaId,user_id:user.id
+  };
+  let error;
+  if(id){({error}=await sb.from('cue_registros').update(payload).eq('id',id));}
+  else{({error}=await sb.from('cue_registros').insert([payload]));}
+  btn.disabled=false;btn.textContent='Guardar';
+  if(error){errDiv.textContent='Error: '+error.message;errDiv.style.display='block';return;}
+  document.getElementById('m-ok').classList.add('show');
+  setTimeout(()=>{cerrarModal();cargarRegistros();},1200);
+}
+
+async function eliminarRegistro(id){
+  if(!confirm('¿Eliminar este registro?'))return;
+  await sb.from('cue_registros').delete().eq('id',id);
+  cargarRegistros();
+}
+
+function exportarCSV(){
+  if(!registros.length){alert('Sin datos para exportar');return;}
+  const cols=['Fecha','Tipo','Cultivo','Ubicación','Producto','Dosis','Unidad Dosis','Superficie (ha)','Nº Registro','Plazo Seguridad','Motivo','Método Aplicación','Técnico','Condiciones Meteo','Observaciones'];
+  const rows=registros.map(r=>[
+    r.fecha,r.tipo,r.cultivo||'',r.ubicacion||'',r.producto||'',
+    r.dosis||'',r.unidad_dosis||'',r.superficie||'',r.num_registro_producto||'',
+    r.plazo_seguridad||'',r.motivo_tratamiento||'',r.metodo_aplicacion||'',
+    r.tecnico_aplicador||'',r.condiciones_meteo||'',r.observaciones||''
+  ].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(','));
+  const csv=[cols.join(','),...rows].join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}));
+  a.download=`cuaderno-campo-${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+}
+
+function exportarPDF(){
+  if(!registros.length){alert('Sin datos para exportar');return;}
+  const finca=document.getElementById('tb-finca').textContent;
+  const desde=document.getElementById('f-desde').value;
+  const hasta=document.getElementById('f-hasta').value;
+  const rows=registros.map(r=>`
+    <tr>
+      <td>${r.fecha}</td>
+      <td>${TIPO_META[r.tipo]?.icon||''} ${TIPO_META[r.tipo]?.label||r.tipo}</td>
+      <td>${r.cultivo||'—'}</td>
+      <td>${r.ubicacion||'—'}</td>
+      <td>${r.producto||'—'}</td>
+      <td>${r.dosis?r.dosis+' '+(r.unidad_dosis||''):'—'}</td>
+      <td>${r.superficie?r.superficie+' ha':'—'}</td>
+      <td>${r.num_registro_producto||'—'}</td>
+      <td>${r.plazo_seguridad!=null?r.plazo_seguridad+' días':'—'}</td>
+      <td>${r.tecnico_aplicador||'—'}</td>
+    </tr>`).join('');
+
+  const html=`<!DOCTYPE html><html><head><meta charset="UTF-8">
+  <title>Cuaderno de Campo — ${finca}</title>
+  <style>
+    body{font-family:Arial,sans-serif;font-size:10px;color:#1b2d24;}
+    h1{font-size:16px;color:#1a3a2a;margin-bottom:4px;}
+    h2{font-size:12px;color:#5a7a68;margin-bottom:16px;font-weight:normal;}
+    .legal{background:#fffbeb;border:1px solid #fde68a;padding:8px;border-radius:4px;margin-bottom:16px;font-size:9px;color:#92400e;}
+    table{width:100%;border-collapse:collapse;margin-top:8px;}
+    th{background:#d8f3dc;padding:5px 6px;text-align:left;font-size:9px;color:#2d6a4f;border-bottom:1px solid #b7e4c7;}
+    td{padding:4px 6px;border-bottom:1px solid #f0f8f2;vertical-align:top;}
+    tr:nth-child(even) td{background:#f8fdf9;}
+    .footer{margin-top:20px;font-size:8px;color:#94a3b8;border-top:1px solid #e2e8f0;padding-top:8px;}
+  </style></head><body>
+  <h1>📋 Cuaderno de Campo Digital</h1>
+  <h2>${finca} · Del ${desde} al ${hasta}</h2>
+  <div class="legal">⚖️ Generado conforme al RD 1054/2022 y Orden APA/204/2023 · ${registros.length} registros</div>
+  <table>
+    <thead><tr><th>Fecha</th><th>Tipo</th><th>Cultivo</th><th>Ubicación</th><th>Producto</th><th>Dosis</th><th>Superficie</th><th>Nº Reg.</th><th>Plazo Seg.</th><th>Técnico</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>
+  <div class="footer">CoTecha — Cuaderno de Campo Digital · Generado el ${new Date().toLocaleDateString('es-ES')}</div>
+  </body></html>`;
+
+  const w=window.open('','_blank');
+  w.document.write(html);
+  w.document.close();
+  setTimeout(()=>w.print(),500);
+}
+
+window.addEventListener('DOMContentLoaded',()=>{
+  initSB();
+  sb.auth.getSession().then(async({data:{session}})=>{
+    if(session)await showApp(session.user);
+    else document.getElementById('login-page').style.display='flex';
+  });
+  document.getElementById('lbtn').addEventListener('click',doLogin);
+  document.getElementById('lpass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+  document.getElementById('btn-logout').addEventListener('click',async()=>{await sb.auth.signOut();location.reload();});
+  mostrarCampos();
+});
+</script>
+</body>
+</html>
